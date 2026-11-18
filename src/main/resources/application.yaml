@@ -1,0 +1,35 @@
+spring:
+  application:
+    name: coupon-kafka
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/coupon?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: app
+    password: app
+    hikari:
+      maximum-pool-size: 10   # 병목 실험 변수: DB 커넥션 풀 크기
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+
+  data:
+    redis:
+      host: localhost
+      port: 6379
+
+  kafka:
+    bootstrap-servers: localhost:9092   # 3단계부터 사용
+
+server:
+  tomcat:
+    threads:
+      max: 200   # 병목 실험 변수: 요청 처리 스레드 수
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, metrics
