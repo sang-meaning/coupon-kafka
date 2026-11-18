@@ -1,6 +1,8 @@
 package com.example.couponkafka.coupon.service;
 
 import com.example.couponkafka.coupon.domain.Coupon;
+import com.example.couponkafka.coupon.kafka.CouponNotificationConsumer;
+import com.example.couponkafka.coupon.redis.CouponRedisRepository;
 import com.example.couponkafka.coupon.repository.CouponIssueRepository;
 import com.example.couponkafka.coupon.repository.CouponRepository;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +18,8 @@ public class CouponAdminService {
 
     private final CouponRepository couponRepository;
     private final CouponIssueRepository couponIssueRepository;
+    private final CouponRedisRepository couponRedisRepository;
+    private final CouponNotificationConsumer couponNotificationConsumer;
 
     @Transactional
     public Long create(String name, int totalQuantity) {
@@ -31,7 +35,9 @@ public class CouponAdminService {
                 coupon.getTotalQuantity(),
                 coupon.getIssuedQuantity(),
                 issuedRows,
-                Math.max(0, issuedRows - coupon.getTotalQuantity())
+                Math.max(0, issuedRows - coupon.getTotalQuantity()),
+                couponRedisRepository.issuedCount(couponId),
+                couponNotificationConsumer.notifiedCount()
         );
     }
 
@@ -40,6 +46,8 @@ public class CouponAdminService {
         Coupon coupon = find(couponId);
         couponIssueRepository.deleteAllByCouponId(couponId);
         coupon.reset();
+        couponRedisRepository.reset(couponId);
+        couponNotificationConsumer.reset();
     }
 
     private Coupon find(Long couponId) {
@@ -51,7 +59,10 @@ public class CouponAdminService {
      * @param issuedCounter v2 방식에서 올린 카운터 값
      * @param issuedRows    실제 coupon_issue 행 수 (진짜 발급 수)
      * @param overIssued    한도를 넘어 발급된 수 (0이어야 정상)
+     * @param redisIssued   v3에서 Redis가 발급 처리한 수 (컨슈머가 다 처리하면 issuedRows와 같아야 함)
+     * @param notifiedCount v3에서 알림 컨슈머(그룹 B)가 받은 이벤트 수
      */
-    public record CouponStats(Long couponId, int totalQuantity, int issuedCounter, long issuedRows, long overIssued) {
+    public record CouponStats(Long couponId, int totalQuantity, int issuedCounter, long issuedRows, long overIssued,
+                              long redisIssued, long notifiedCount) {
     }
 }

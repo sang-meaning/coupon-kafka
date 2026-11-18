@@ -1,6 +1,7 @@
 package com.example.couponkafka.coupon.api;
 
 import com.example.couponkafka.coupon.domain.IssueResult;
+import com.example.couponkafka.coupon.service.AsyncCouponIssueService;
 import com.example.couponkafka.coupon.service.SyncCouponIssueService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -14,6 +15,7 @@ import java.util.function.Supplier;
 public class CouponIssueController {
 
     private final SyncCouponIssueService syncCouponIssueService;
+    private final AsyncCouponIssueService asyncCouponIssueService;
 
     /** v1: 락 없는 동기 발급 */
     @PostMapping("/v1/coupons/{couponId}/issue")
@@ -25,6 +27,12 @@ public class CouponIssueController {
     @PostMapping("/v2/coupons/{couponId}/issue")
     public IssueResponse issueV2(@PathVariable Long couponId, @RequestBody IssueRequest request) {
         return handle(() -> syncCouponIssueService.issueWithLock(couponId, request.userId()));
+    }
+
+    /** v3: Redis 판정 + Kafka 비동기 저장 */
+    @PostMapping("/v3/coupons/{couponId}/issue")
+    public IssueResponse issueV3(@PathVariable Long couponId, @RequestBody IssueRequest request) {
+        return new IssueResponse(asyncCouponIssueService.issue(couponId, request.userId()));
     }
 
     private IssueResponse handle(Supplier<IssueResult> action) {

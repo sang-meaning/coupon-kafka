@@ -21,12 +21,22 @@ spring:
       port: 6379
 
   kafka:
-    bootstrap-servers: localhost:9092   # 3단계부터 사용
+    bootstrap-servers: localhost:9092
+    producer:
+      acks: all                         # 병목 실험 변수: 0 / 1 / all
+    consumer:
+      auto-offset-reset: earliest       # 새 컨슈머 그룹은 토픽 처음부터 읽음
 
 server:
   tomcat:
     threads:
       max: 200   # 병목 실험 변수: 요청 처리 스레드 수
+
+coupon:
+  kafka:
+    partitions: 3       # 병목 실험 변수: coupon-issue 토픽 파티션 수 (처음 생성될 때만 적용)
+  consumer:
+    concurrency: 3      # 병목 실험 변수: DB 저장 컨슈머 스레드 수
 
 management:
   endpoints:
