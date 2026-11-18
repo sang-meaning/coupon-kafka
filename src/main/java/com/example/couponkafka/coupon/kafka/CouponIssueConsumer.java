@@ -18,13 +18,18 @@ import org.springframework.stereotype.Component;
 public class CouponIssueConsumer {
 
     private final CouponIssueRepository couponIssueRepository;
+    private final ConsumerSettings consumerSettings;
 
     @KafkaListener(
             topics = KafkaTopicConfig.COUPON_ISSUE_TOPIC,
             groupId = "coupon-issue-db",
             concurrency = "${coupon.consumer.concurrency:3}"
     )
-    public void consume(String message) {
+    public void consume(String message) throws InterruptedException {
+        long delayMs = consumerSettings.delayMs();
+        if (delayMs > 0) {
+            Thread.sleep(delayMs);   // 실험용 처리 지연
+        }
         CouponIssueEvent event = CouponIssueEvent.parse(message);
         try {
             couponIssueRepository.save(new CouponIssue(event.couponId(), event.userId()));

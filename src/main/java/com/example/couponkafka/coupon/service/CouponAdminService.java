@@ -30,13 +30,15 @@ public class CouponAdminService {
     public CouponStats stats(Long couponId) {
         Coupon coupon = find(couponId);
         long issuedRows = couponIssueRepository.countByCouponId(couponId);
+        long redisIssued = couponRedisRepository.issuedCount(couponId);
         return new CouponStats(
                 couponId,
                 coupon.getTotalQuantity(),
                 coupon.getIssuedQuantity(),
                 issuedRows,
                 Math.max(0, issuedRows - coupon.getTotalQuantity()),
-                couponRedisRepository.issuedCount(couponId),
+                redisIssued,
+                Math.max(0, redisIssued - issuedRows),
                 couponNotificationConsumer.notifiedCount()
         );
     }
@@ -60,9 +62,10 @@ public class CouponAdminService {
      * @param issuedRows    실제 coupon_issue 행 수 (진짜 발급 수)
      * @param overIssued    한도를 넘어 발급된 수 (0이어야 정상)
      * @param redisIssued   v3에서 Redis가 발급 처리한 수 (컨슈머가 다 처리하면 issuedRows와 같아야 함)
+     * @param pendingRows   v3에서 Redis는 발급했지만 아직 DB에 저장되지 않은 수 (컨슈머가 밀린 양)
      * @param notifiedCount v3에서 알림 컨슈머(그룹 B)가 받은 이벤트 수
      */
     public record CouponStats(Long couponId, int totalQuantity, int issuedCounter, long issuedRows, long overIssued,
-                              long redisIssued, long notifiedCount) {
+                              long redisIssued, long pendingRows, long notifiedCount) {
     }
 }

@@ -37,6 +37,7 @@ coupon:
     partitions: 3       # 병목 실험 변수: coupon-issue 토픽 파티션 수 (처음 생성될 때만 적용)
   consumer:
     concurrency: 3      # 병목 실험 변수: DB 저장 컨슈머 스레드 수
+    delay-ms: 0         # 병목 실험 변수: 메시지 1건당 처리 지연 (실행 중 /api/admin/consumer/delay 로 변경 가능)
 
 management:
   endpoints:
